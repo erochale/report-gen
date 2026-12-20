@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Reporte de Gastos</title>
+<style>
+:root{
+  --ink:#0f172a; --text:#1e293b; --muted:#64748b; --line:#e2e8f0; --line2:#cbd5e1;
+  --bg:#f1f5f9; --card:#ffffff; --soft:#f8fafc; --accent:#0f172a; --danger:#b91c1c; --ok:#047857;
+  --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.45}
+.num,.tnum{font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:#1d4ed8}
+
+/* ---------- App UI ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.2px;font-size:16px;margin-right:auto;white-space:nowrap}
+.brand small{display:block;font-weight:500;color:#94a3b8;font-size:11px;letter-spacing:.4px}
+.tabs{display:flex;background:#1e293b;border-radius:10px;padding:3px}
+.tabs button{border:0;background:transparent;color:#cbd5e1;padding:8px 14px;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer;min-height:38px}
+.tabs button[aria-pressed="true"]{background:#fff;color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line2);background:#fff;color:var(--ink);padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;cursor:pointer;min-height:44px}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.primary:hover{background:#1e293b}
+.btn.danger{color:var(--danger);border-color:#fecaca;background:#fff}
+.btn.danger:hover{background:#fef2f2}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:13px}
+.btn.light{background:#fff;color:var(--ink);border-color:#fff}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 90px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.panel>h2,.panel>summary{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700}
+details.panel>summary{margin:0;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary::after{content:"▾";font-size:14px;transition:transform .15s}
+details.panel[open]>summary::after{transform:rotate(180deg)}
+details.panel[open]>summary{margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;min-width:0}
+.field>label,.field>.lbl{font-size:12.5px;font-weight:600;color:#475569}
+.field input[type=text],.field input[type=date],.field input[type=url],.field input[type=number],.field select,.field textarea{width:100%;border:1px solid var(--line2);background:#fff;border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#334155;box-shadow:0 0 0 3px rgba(51,65,85,.15)}
+.field .err{color:var(--danger);font-size:12.5px;min-height:0}
+.hint{font-size:12.5px;color:var(--muted);margin:-4px 0 12px}
+.hint.warn{color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;margin:0 0 12px}
+.seg{display:grid;gap:6px}
+.seg.c2{grid-template-columns:repeat(2,1fr)}
+.seg.c3{grid-template-columns:repeat(3,1fr)}
+.seg label{position:relative;cursor:pointer;display:block}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:46px;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-weight:600;font-size:14px;text-align:center}
+.seg input:checked+span{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg input:focus-visible+span{outline:2px solid #3b82f6;outline-offset:2px}
+.seg.big span{min-height:52px;font-size:16px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions .btn{flex:1}
+.list{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.item{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--soft)}
+.item.editing{border-color:#334155;background:#fff;box-shadow:0 0 0 2px rgba(51,65,85,.15)}
+.item .main{min-width:0;flex:1}
+.item .t{font-weight:600;word-break:break-word}
+.item .m{font-size:12.5px;color:var(--muted);margin-top:2px}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:#e2e8f0;color:#334155;margin:4px 4px 0 0}
+.tag.co{background:#dbeafe;color:#1e40af}
+.tag.usd{background:#fef3c7;color:#92400e}
+.item .amt{font-weight:700;white-space:nowrap;text-align:right}
+.item .btns{display:flex;gap:6px;margin-top:8px;justify-content:flex-end}
+.empty-state{border:1px dashed var(--line2);border-radius:12px;padding:20px;text-align:center;color:var(--muted);font-size:14px}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.chip{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.chip small{display:block;color:var(--muted);font-size:11px;font-weight:600}
+.chip b{font-size:14px}
+.saved{font-size:12px;color:var(--ok);font-weight:600;opacity:0;transition:opacity .2s;margin-left:8px;text-transform:none;letter-spacing:0}
+.saved.on{opacity:1}
+.toast-wrap{position:fixed;left:0;right:0;bottom:16px;display:flex;justify-content:center;z-index:50;pointer-events:none;padding:0 14px}
+.toast{pointer-events:auto;background:var(--ink);color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px rgba(15,23,42,.3);font-size:14px}
+.toast button{background:transparent;border:0;color:#93c5fd;font-weight:700;cursor:pointer;padding:4px}
+.footer-actions{display:flex;justify-content:center;margin-top:6px}
+
+/* ---------- Views ---------- */
+body.view-editor #invoiceView{display:none}
+body.view-invoice #editorView{display:none}
+#invoiceView{padding:16px 10px 60px}
+.view-bar{max-width:816px;margin:0 auto 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.view-bar p{margin:0;color:var(--muted);font-size:13px}
+
+/* ---------- Invoice ---------- */
+.sheet{max-width:816px;margin:0 auto;background:#fff;border:1px solid var(--line2);border-radius:6px;box-shadow:0 4px 24px rgba(15,23,42,.08);padding:36px 40px;color:var(--text);font-size:12px;line-height:1.4}
+.sheet h1{margin:0;font-size:26px;letter-spacing:-.4px;color:var(--ink);line-height:1.1}
+.inv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:14px}
+.inv-sub{color:var(--muted);font-size:15px;margin-top:8px}
+.inv-link{margin-top:8px;font-size:11.5px;color:var(--text);word-break:break-all}
+.inv-link b{font-weight:600;color:var(--ink)}
+.uh{border-collapse:collapse;font-size:11.5px;min-width:240px}
+.uh th{background:var(--ink);color:#fff;font-size:10px;text-transform:uppercase;letter-spacing:.9px;padding:5px 12px;border:1px solid var(--ink)}
+.uh td{background:var(--soft);border:1px solid var(--line2);padding:7px 12px;text-align:center;font-weight:700;color:var(--ink);font-size:13px}
+.uh td.none{color:var(--muted);font-weight:500}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 4px}
+.card{border:1px solid var(--line2);border-radius:8px;padding:10px 12px;background:var(--soft)}
+.card.main{background:var(--ink);border-color:var(--ink);color:#fff}
+.card small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.9px;font-weight:700;color:var(--muted)}
+.card.main small{color:#cbd5e1}
+.card b{display:block;font-size:20px;margin-top:4px;letter-spacing:-.3px;color:var(--ink)}
+.card.main b{color:#fff}
+.blk{margin-top:16px}
+.blk h2{margin:0 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink);padding-bottom:4px;border-bottom:1px solid var(--line2)}
+.tbl-wrap{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:11.5px}
+table.t th{text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:700;padding:5px 6px;border-bottom:1px solid var(--line2);white-space:nowrap}
+table.t td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t .r{text-align:right}
+table.t td.r{font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t td.nw{white-space:nowrap}
+table.t tfoot td{border-bottom:0;padding:3px 6px;color:var(--muted)}
+table.t tfoot tr.sub td{border-top:1px solid var(--line)}
+table.t tfoot tr.sub:first-child td{border-top:1px solid var(--line2)}
+table.t tfoot tr.total td{border-top:2px solid var(--ink);color:var(--ink);font-weight:700;font-size:12.5px;padding-top:6px}
+table.t td.empty{text-align:center;color:var(--muted);font-style:italic;padding:10px}
+.note{margin-top:8px;border:1px dashed #d97706;background:#fffbeb;border-radius:6px;padding:6px 8px;font-size:11px}
+.note b{color:#92400e}
+.reimb{margin-top:10px;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.reimb h3{margin:0;padding:6px 10px;background:var(--soft);font-size:10.5px;text-transform:uppercase;letter-spacing:.9px;color:var(--ink);border-bottom:1px solid var(--line2)}
+.reimb .row{display:grid;grid-template-columns:1.1fr .8fr 2fr;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line);align-items:start}
+.reimb .row:last-child{border-bottom:0}
+.reimb .row.zero{color:#94a3b8}
+.reimb .row .mth{font-weight:700;color:var(--ink)}
+.reimb .row.zero .mth{color:#94a3b8}
+.reimb .row .amt{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.reimb .row .det{font-size:11px;word-break:break-word}
+.reimb .miss{color:#94a3b8;font-style:italic}
+.inv-foot{margin-top:18px;padding-top:8px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+
+@media (max-width:640px){
+  .grid3{grid-template-columns:1fr}
+  .sheet{padding:20px 16px}
+  .inv-top{flex-direction:column}
+  .uh{width:100%}
+  .cards{grid-template-columns:1fr}
+  .reimb .row{grid-template-columns:1fr auto}
+  .reimb .row .det{grid-column:1 / -1}
+  table.t{min-width:520px}
+  .chips{grid-template-columns:1fr}
+}
+@media (max-width:420px){ .grid2{grid-template-columns:1fr} }
+
+/* ---------- Print ---------- */
+@page{size:Letter portrait;margin:11mm}
+@media print{
+  html,body{background:#fff!important;margin:0!important;padding:0!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .app-ui,.toast-wrap,.view-bar,noscript{display:none!important}
+  #editorView{display:none!important}
+  #invoiceView{display:block!important;padding:0!important;margin:0!important}
+  .sheet{box-shadow:none!important;border:0!important;border-radius:0!important;max-width:none!important;width:100%!important;padding:0!important;font-size:9.5pt}
+  .sheet h1{font-size:22pt}
+  .tbl-wrap{overflow:visible!important}
+  table.t{min-width:0!important;font-size:9pt}
+  .inv-top,.cards,.card,.reimb,.note,.blk h2{break-inside:avoid;page-break-inside:avoid}
+  .blk h2{break-after:avoid;page-break-after:avoid}
+  tr{break-inside:avoid;page-break-inside:avoid}
+  thead{display:table-header-group}
+  tfoot{display:table-row-group}
+  .cards{grid-template-columns:repeat(3,1fr)!important}
+  .reimb .row{grid-template-columns:1.1fr .8fr 2fr!important}
+  .reimb .row .det{grid-column:auto!important}
+  .inv-top{flex-direction:row!important}
+  a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body class="view-editor">
+<noscript><p style="padding:20px">Esta aplicación requiere JavaScript habilitado.</p></noscript>
+
+<!-- ===== Barra superior ===== -->
+<div class="topbar app-ui">
+  <div class="brand">Reporte de Gastos<small>N56RR</small></div>
+  <div class="tabs" role="group" aria-label="Vista">
+    <button type="button" id="tabEditor" aria-pressed="true">Captura</button>
+    <button type="button" id="tabInvoice" aria-pressed="false">Factura</button>
+  </div>
+  <button type="button" class="btn light sm" id="btnPrintTop">Imprimir / Guardar PDF</button>
+</div>
+
+<!-- ===== Vista de captura ===== -->
+<main class="wrap app-ui" id="editorView">
+
+  <section class="panel" aria-labelledby="h-trip">
+    <h2 id="h-trip">1 · Datos del viaje</h2>
+    <div class="field">
+      <label for="t_viaje">Viaje y fechas</label>
+      <input type="text" id="t_viaje" data-trip="viaje" placeholder="San Antonio 14-17 de Diciembre del 2026" autocomplete="off">
+    </div>
+    <div class="field">
+      <span class="lbl" id="lbl-asig">Usuario (vuelo asignado a)</span>
+      <div class="seg c3 big" role="radiogroup" aria-labelledby="lbl-asig">
+        <label><input type="radio" name="asignado" value="Rodrigo"><span>Rodrigo</span></label>
+        <label><input type="radio" name="asignado" value="Rafa"><span>Rafa</span></label>
+        <label><input type="radio" name="asignado" value="Sociedad"><span>Sociedad</span></label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="t_horas">Horas voladas</label>
+      <input type="text" id="t_horas" data-trip="horas" placeholder="6.5" inputmode="decimal" autocomplete="off">
+    </div>
+    <div class="field" style="margin-bottom:0">
+      <label for="t_enlace">Carpeta de Comprobantes (enlace de Google Drive)</label>
+      <input type="url" id="t_enlace" data-trip="enlace" placeholder="https://drive.google.com/…" inputmode="url" autocomplete="off">
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-exp">
+    <h2 id="h-exp">2 · Captura rápida de gastos</h2>
+    <form id="expForm" novalidate>
+      <div class="grid2">
+        <div class="field">
+          <label for="e_fecha">Fecha</label>
+          <input type="date" id="e_fecha" required>
+        </div>
+        <div class="field">
+          <label for="e_monto">Monto</label>
+          <input type="text" id="e_monto" inputmode="decimal" placeholder="0.00" autocomplete="off">
+        </div>
+      </div>
+      <div class="field">
+        <label for="e_concepto">Concepto</label>
+        <input type="text" id="e_concepto" placeholder="Ej. Combustible FBO, comida, hotel…" autocomplete="off" maxlength="140">
+        <div class="err" id="e_err" role="alert"></div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="lbl-rubro">Rubro</span>
+        <div class="seg c2" role="radiogroup" aria-labelledby="lbl-rubro">
+          <label><input type="radio" name="rubro" value="Operacional" checked><span>Operacional</span></label>
+          <label><input type="radio" name="rubro" value="Viáticos"><span>Viáticos</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="lbl-metodo">Método de pago</span>
+        <div class="seg c2" role="radiogroup" aria-labelledby="lbl-metodo">
+          <label><input type="radio" name="metodo" value="AMEX Propia" checked><span>AMEX Propia</span></label>
+          <label><input type="radio" name="metodo" value="NU Propia"><span>NU Propia</span></label>
+          <label><input type="radio" name="metodo" value="Efectivo / Propinas"><span>Efectivo / Propinas</span></label>
+          <label><input type="radio" name="metodo" value="Tarjeta Empresa"><span>Tarjeta Empresa</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl" id="lbl-moneda">Moneda</span>
+        <div class="seg c2" role="radiogroup" aria-labelledby="lbl-moneda">
+          <label><input type="radio" name="moneda" value="MXN" checked><span>MXN</span></label>
+          <label><input type="radio" name="moneda" value="USD"><span>USD</span></label>
+        </div>
+      </div>
+      <div class="hint warn" id="usdHint" hidden>Los gastos en USD con medio de pago propio se listan aparte en la factura y no suman al total a reembolsar en MXN.</div>
+      <div class="actions">
+        <button type="submit" class="btn primary" id="btnSave">Agregar gasto</button>
+        <button type="button" class="btn" id="btnCancel" hidden>Cancelar edición</button>
+      </div>
+    </form>
+
+    <h2 style="margin:20px 0 4px">Gastos capturados <span id="count" class="tnum"></span></h2>
+    <div class="list" id="list"></div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <details class="panel" id="bankPanel">
+    <summary>3 · Datos Bancarios / de Depósito <span class="saved" id="savedFlag">Guardado ✓</span></summary>
+    <p class="hint">Se guardan en este dispositivo y se reutilizan automáticamente en cada reporte.</p>
+    <div class="field">
+      <label for="b_amex">AMEX Propia · Número de tarjeta</label>
+      <input type="text" id="b_amex" data-bank="amex" inputmode="numeric" placeholder="3711 000000 00000" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="b_nu">NU Propia · CLABE</label>
+      <input type="text" id="b_nu" data-bank="nu" inputmode="numeric" placeholder="18 dígitos" autocomplete="off">
+    </div>
+    <div class="field" style="margin-bottom:6px">
+      <span class="lbl">Efectivo / Propinas · Cuenta personal</span>
+    </div>
+    <div class="grid3">
+      <div class="field">
+        <label for="b_banco">Banco</label>
+        <input type="text" id="b_banco" data-bank="efBanco" placeholder="Banco" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="b_cuenta">CLABE / Cuenta</label>
+        <input type="text" id="b_cuenta" data-bank="efCuenta" inputmode="numeric" placeholder="CLABE o cuenta" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="b_titular">Titular</label>
+        <input type="text" id="b_titular" data-bank="efTitular" placeholder="Nombre del titular" autocomplete="off">
+      </div>
+    </div>
+  </details>
+
+  <div class="actions" style="margin-bottom:10px">
+    <button type="button" class="btn primary" id="btnToInvoice">Ver factura</button>
+    <button type="button" class="btn" id="btnPrint2">Imprimir / Guardar PDF</button>
+  </div>
+  <div class="footer-actions">
+    <button type="button" class="btn danger" id="btnReset">Nuevo Reporte / Limpiar</button>
+  </div>
+</main>
+
+<!-- ===== Vista de factura ===== -->
+<div id="invoiceView">
+  <div class="view-bar app-ui">
+    <p>Vista previa de la factura. Al imprimir solo se incluye este documento.</p>
+    <div class="actions">
+      <button type="button" class="btn" id="btnBack">← Volver a captura</button>
+      <button type="button" class="btn primary" id="btnPrint">Imprimir / Guardar PDF</button>
+    </div>
+  </div>
+  <article class="sheet" id="invoice" aria-label="Reporte de Gastos"></article>
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Constantes ---------- */
+  var BANK_KEY = 'reporteGastos.datosBancarios.v1';
+  var PERSONAL = ['AMEX Propia', 'NU Propia', 'Efectivo / Propinas'];
+  var COMPANY = 'Tarjeta Empresa';
+  var AIRCRAFT = 'N56RR';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ---------- Estado ---------- */
+  var state = {
+    trip: { asignado: '', viaje: '', horas: '', enlace: '' },
+    expenses: [],
+    editingId: null,
+    nextId: 1
+  };
+  var bank = loadBank();
+
+  /* ---------- Utilidades ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function fmtDate(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || '');
+  }
+  function fmt(cents) {
+    var neg = cents < 0;
+    var v = Math.abs(cents) / 100;
+    return (neg ? '-' : '') + '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function toCents(v) {
+    var s = String(v == null ? '' : v).trim().replace(/[^0-9.,]/g, '');
+    if (!s) return NaN;
+    if (s.indexOf(',') > -1 && s.indexOf('.') === -1 && /,\d{1,2}$/.test(s)) s = s.replace(',', '.');
+    else s = s.replace(/,/g, '');
+    var n = parseFloat(s);
+    if (!isFinite(n) || n <= 0) return NaN;
+    return Math.round(n * 100);
+  }
+  function safeUrl(u) {
+    u = (u || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    try {
+      var x = new URL(u);
+      return (x.protocol === 'http:' || x.protocol === 'https:') ? x.href : '';
+    } catch (e) { return ''; }
+  }
+  function sum(arr) { return arr.reduce(function (s, e) { return s + e.cents; }, 0); }
+  function isPersonal(e) { return PERSONAL.indexOf(e.metodo) > -1; }
+  function byDate(a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.id - b.id; }
+  function checked(name) { var el = $('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
+  function setRadio(name, value) {
+    $$('input[name="' + name + '"]').forEach(function (r) { r.checked = (r.value === value); });
+  }
+
+  /* ---------- localStorage (datos bancarios) ---------- */
+  function loadBank() {
+    var base = { amex: '', nu: '', efBanco: '', efCuenta: '', efTitular: '' };
+    try {
+      var raw = localStorage.getItem(BANK_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        Object.keys(base).forEach(function (k) { if (typeof o[k] === 'string') base[k] = o[k]; });
+      }
+    } catch (e) { /* almacenamiento no disponible */ }
+    return base;
+  }
+  var savedTimer;
+  function saveBank() {
+    try { localStorage.setItem(BANK_KEY, JSON.stringify(bank)); } catch (e) { toast('No se pudo guardar en este navegador'); return; }
+    var f = $('#savedFlag');
+    f.classList.add('on');
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(function () { f.classList.remove('on'); }, 1400);
+  }
+
+  /* ---------- Toast ---------- */
+  var toastTimer;
+  function toast(msg, actionLabel, actionFn) {
+    var wrap = $('#toastWrap');
+    wrap.innerHTML = '';
+    var t = document.createElement('div');
+    t.className = 'toast';
+    var s = document.createElement('span');
+    s.textContent = msg;
+    t.appendChild(s);
+    if (actionLabel) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = actionLabel;
+      b.addEventListener('click', function () { wrap.innerHTML = ''; actionFn(); });
+      t.appendChild(b);
+    }
+    wrap.appendChild(t);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { wrap.innerHTML = ''; }, actionLabel ? 6000 : 2600);
+  }
+
+  /* ---------- Vistas ---------- */
+  function setView(v) {
+    document.body.className = 'view-' + v;
+    $('#tabEditor').setAttribute('aria-pressed', v === 'editor');
+    $('#tabInvoice').setAttribute('aria-pressed', v === 'invoice');
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- Formulario de gastos ---------- */
+  function updateUsdHint() {
+    var show = checked('moneda') === 'USD' && PERSONAL.indexOf(checked('metodo')) > -1;
+    $('#usdHint').hidden = !show;
+  }
+  function resetExpenseForm(keepSticky) {
+    $('#e_concepto').value = '';
+    $('#e_monto').value = '';
+    $('#e_err').textContent = '';
+    if (!keepSticky) {
+      $('#e_fecha').value = todayISO();
+      setRadio('rubro', 'Operacional');
+      setRadio('metodo', 'AMEX Propia');
+      setRadio('moneda', 'MXN');
+    }
+    state.editingId = null;
+    $('#btnSave').textContent = 'Agregar gasto';
+    $('#btnCancel').hidden = true;
+    updateUsdHint();
+  }
+  function submitExpense(ev) {
+    ev.preventDefault();
+    var fecha = $('#e_fecha').value;
+    var concepto = $('#e_concepto').value.trim();
+    var cents = toCents($('#e_monto').value);
+    var err = $('#e_err');
+    err.textContent = '';
+    if (!fecha) { err.textContent = 'Indica la fecha.'; $('#e_fecha').focus(); return; }
+    if (!concepto) { err.textContent = 'Escribe el concepto.'; $('#e_concepto').focus(); return; }
+    if (isNaN(cents)) { err.textContent = 'Ingresa un monto válido mayor a cero.'; $('#e_monto').focus(); return; }
+    var data = {
+      fecha: fecha, concepto: concepto, cents: cents,
+      rubro: checked('rubro'), metodo: checked('metodo'), moneda: checked('moneda')
+    };
+    if (state.editingId != null) {
+      var e = state.expenses.filter(function (x) { return x.id === state.editingId; })[0];
+      if (e) Object.assign(e, data);
+      toast('Gasto actualizado');
+    } else {
+      data.id = state.nextId++;
+      state.expenses.push(data);
+      toast('Gasto agregado');
+    }
+    resetExpenseForm(true);
+    render();
+    $('#e_concepto').focus();
+  }
+  function editExpense(id) {
+    var e = state.expenses.filter(function (x) { return x.id === id; })[0];
+    if (!e) return;
+    state.editingId = id;
+    $('#e_fecha').value = e.fecha;
+    $('#e_concepto').value = e.concepto;
+    $('#e_monto').value = (e.cents / 100).toFixed(2);
+    setRadio('rubro', e.rubro);
+    setRadio('metodo', e.metodo);
+    setRadio('moneda', e.moneda);
+    $('#btnSave').textContent = 'Guardar cambios';
+    $('#btnCancel').hidden = false;
+    $('#e_err').textContent = '';
+    updateUsdHint();
+    render();
+    $('#expForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function deleteExpense(id) {
+    var idx = -1;
+    state.expenses.forEach(function (x, i) { if (x.id === id) idx = i; });
+    if (idx < 0) return;
+    var removed = state.expenses.splice(idx, 1)[0];
+    if (state.editingId === id) resetExpenseForm(true);
+    render();
+    toast('Gasto eliminado', 'Deshacer', function () {
+      state.expenses.splice(Math.min(idx, state.expenses.length), 0, removed);
+      render();
+    });
+  }
+
+  /* ---------- Render: lista de captura ---------- */
+  function renderList() {
+    var list = $('#list');
+    var ex = state.expenses.slice().sort(byDate).reverse();
+    $('#count').textContent = ex.length ? '(' + ex.length + ')' : '';
+    if (!ex.length) {
+      list.innerHTML = '<div class="empty-state">Aún no hay gastos capturados.<br>Agrega el primero con el formulario de arriba.</div>';
+    } else {
+      list.innerHTML = ex.map(function (e) {
+        var co = e.metodo === COMPANY;
+        return '<div class="item' + (e.id === state.editingId ? ' editing' : '') + '">' +
+          '<div class="main">' +
+            '<div class="t">' + esc(e.concepto) + '</div>' +
+            '<div class="m tnum">' + esc(fmtDate(e.fecha)) + '</div>' +
+            '<span class="tag">' + esc(e.rubro) + '</span>' +
+            '<span class="tag' + (co ? ' co' : '') + '">' + esc(e.metodo) + '</span>' +
+            (e.moneda === 'USD' ? '<span class="tag usd">USD</span>' : '') +
+          '</div>' +
+          '<div><div class="amt tnum">' + fmt(e.cents) + ' <small>' + esc(e.moneda) + '</small></div>' +
+          '<div class="btns">' +
+            '<button type="button" class="btn sm" data-edit="' + e.id + '">Editar</button>' +
+            '<button type="button" class="btn sm danger" data-del="' + e.id + '">Eliminar</button>' +
+          '</div></div>' +
+        '</div>';
+      }).join('');
+    }
+    var t = totals();
+    $('#chips').innerHTML =
+      '<div class="chip"><small>A reembolsar (MXN)</small><b class="tnum">' + fmt(t.reimb) + '</b></div>' +
+      '<div class="chip"><small>Tarjeta Empresa (MXN)</small><b class="tnum">' + fmt(t.coMXN) + '</b></div>' +
+      '<div class="chip"><small>Tarjeta Empresa (USD)</small><b class="tnum">' + fmt(t.coUSD) + '</b></div>';
+  }
+
+  /* ---------- Cálculos ---------- */
+  function totals() {
+    var ex = state.expenses;
+    var pMXN = ex.filter(function (e) { return isPersonal(e) && e.moneda === 'MXN'; });
+    var pUSD = ex.filter(function (e) { return isPersonal(e) && e.moneda === 'USD'; });
+    var cMXN = ex.filter(function (e) { return e.metodo === COMPANY && e.moneda === 'MXN'; });
+    var cUSD = ex.filter(function (e) { return e.metodo === COMPANY && e.moneda === 'USD'; });
+    return {
+      pMXN: pMXN, pUSD: pUSD, cMXN: cMXN, cUSD: cUSD,
+      reimb: sum(pMXN), coMXN: sum(cMXN), coUSD: sum(cUSD), pUSDTotal: sum(pUSD)
+    };
+  }
+
+  /* ---------- Render: factura ---------- */
+  function bankLines(m) {
+    if (m === 'AMEX Propia') return bank.amex.trim() ? ['Tarjeta AMEX: ' + bank.amex.trim()] : [];
+    if (m === 'NU Propia') return bank.nu.trim() ? ['CLABE NU: ' + bank.nu.trim()] : [];
+    var l = [];
+    if (bank.efBanco.trim()) l.push('Banco: ' + bank.efBanco.trim());
+    if (bank.efCuenta.trim()) l.push('CLABE / Cuenta: ' + bank.efCuenta.trim());
+    if (bank.efTitular.trim()) l.push('Titular: ' + bank.efTitular.trim());
+    return l;
+  }
+  function simpleRows(rows, cols, emptyMsg) {
+    if (!rows.length) return '<tr><td class="empty" colspan="' + cols + '">' + emptyMsg + '</td></tr>';
+    return rows.slice().sort(byDate).map(function (e) {
+      return '<tr><td class="nw tnum">' + esc(fmtDate(e.fecha)) + '</td><td>' + esc(e.concepto) + '</td><td class="nw">' +
+        esc(e.rubro) + '</td><td class="r">' + fmt(e.cents) + '</td></tr>';
+    }).join('');
+  }
+  function renderInvoice() {
+    var t = state.trip;
+    var T = totals();
+    var asig = t.asignado;
+    var viaje = (t.viaje || '').trim();
+    var horasRaw = (t.horas || '').trim();
+    var horas = horasRaw || '—';
+    var url = safeUrl(t.enlace);
+    var now = new Date();
+    var emitido = String(now.getDate()).padStart(2, '0') + '/' + String(now.getMonth() + 1).padStart(2, '0') + '/' + now.getFullYear();
+
+    /* Bloque A */
+    var rowsA = [];
+    PERSONAL.forEach(function (m) {
+      T.pMXN.filter(function (e) { return e.metodo === m; }).sort(byDate).forEach(function (e) { rowsA.push(e); });
+    });
+    var bodyA = rowsA.length ? rowsA.map(function (e) {
+      return '<tr><td class="nw tnum">' + esc(fmtDate(e.fecha)) + '</td><td>' + esc(e.concepto) + '</td><td class="nw">' +
+        esc(e.rubro) + '</td><td class="nw">' + esc(e.metodo) + '</td><td class="r">' + fmt(e.cents) + '</td></tr>';
+    }).join('') : '<tr><td class="empty" colspan="5">Sin gastos a reembolsar</td></tr>';
+    var subs = PERSONAL.map(function (m) {
+      return { m: m, total: sum(T.pMXN.filter(function (e) { return e.metodo === m; })) };
+    });
+    var footA = subs.map(function (s) {
+      return '<tr class="sub"><td colspan="4" class="r">Subtotal ' + esc(s.m) + '</td><td class="r">' + fmt(s.total) + '</td></tr>';
+    }).join('') + '<tr class="total"><td colspan="4" class="r">Total a reembolsar (MXN)</td><td class="r">' + fmt(T.reimb) + '</td></tr>';
+
+    var noteUSD = '';
+    if (T.pUSD.length) {
+      noteUSD = '<div class="note"><b>Cargos en USD con medio de pago propio</b> — no incluidos en el total en MXN; pendientes de conversión.' +
+        '<table class="t" style="margin-top:4px"><tbody>' +
+        T.pUSD.slice().sort(byDate).map(function (e) {
+          return '<tr><td class="nw tnum">' + esc(fmtDate(e.fecha)) + '</td><td>' + esc(e.concepto) + '</td><td class="nw">' +
+            esc(e.rubro) + '</td><td class="nw">' + esc(e.metodo) + '</td><td class="r">' + fmt(e.cents) + ' USD</td></tr>';
+        }).join('') +
+        '</tbody><tfoot><tr class="sub"><td colspan="4" class="r">Subtotal USD</td><td class="r">' + fmt(T.pUSDTotal) + ' USD</td></tr></tfoot></table></div>';
+    }
+
+    var reimbRows = subs.map(function (s) {
+      var lines = bankLines(s.m);
+      return '<div class="row' + (s.total === 0 ? ' zero' : '') + '">' +
+        '<div class="mth">' + esc(s.m) + '</div>' +
+        '<div class="amt">' + fmt(s.total) + '</div>' +
+        '<div class="det">' + (lines.length ? lines.map(esc).join('<br>') : '<span class="miss">Sin datos registrados</span>') + '</div>' +
+      '</div>';
+    }).join('');
+
+    var html =
+      '<div class="inv-top">' +
+        '<div><h1>Reporte de Gastos - ' + AIRCRAFT + '</h1>' +
+        (viaje ? '<div class="inv-sub">' + esc(viaje) + '</div>' : '') +
+        '<div class="inv-link"><b>Carpeta de Comprobantes:</b> ' + (url
+            ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(url) + '</a>' : '') + '</div></div>' +
+        '<table class="uh"><thead><tr><th>Usuario</th><th>Horas Voladas</th></tr></thead><tbody><tr>' +
+          (asig ? '<td>' + esc(asig) + '</td>' : '<td class="none">—</td>') +
+          '<td class="tnum">' + esc(horas) + '</td></tr></tbody></table>' +
+      '</div>' +
+      '<div class="cards">' +
+        '<div class="card main"><small>A Reembolsar (MXN)</small><b class="tnum">' + fmt(T.reimb) + '</b></div>' +
+        '<div class="card"><small>Tarjeta Empresa (MXN)</small><b class="tnum">' + fmt(T.coMXN) + '</b></div>' +
+        '<div class="card"><small>Tarjeta Empresa (USD)</small><b class="tnum">' + fmt(T.coUSD) + '</b></div>' +
+      '</div>' +
+
+      '<section class="blk"><h2>A. Gastos a Reembolsar — Moneda Nacional (MXN)</h2>' +
+        '<div class="tbl-wrap"><table class="t"><colgroup><col style="width:12%"><col><col style="width:14%"><col style="width:18%"><col style="width:15%"></colgroup>' +
+        '<thead><tr><th>Fecha</th><th>Concepto</th><th>Rubro</th><th>Medio de Pago</th><th class="r">Importe</th></tr></thead>' +
+        '<tbody>' + bodyA + '</tbody><tfoot>' + footA + '</tfoot></table></div>' +
+        noteUSD +
+        '<div class="reimb"><h3>Datos de Depósito</h3>' + reimbRows + '</div>' +
+      '</section>' +
+
+      '<section class="blk"><h2>B. Tarjeta de la Empresa — Cargos en Pesos (MXN)</h2>' +
+        '<div class="tbl-wrap"><table class="t"><colgroup><col style="width:12%"><col><col style="width:16%"><col style="width:16%"></colgroup>' +
+        '<thead><tr><th>Fecha</th><th>Concepto</th><th>Rubro</th><th class="r">Importe</th></tr></thead>' +
+        '<tbody>' + simpleRows(T.cMXN, 4, 'Sin cargos') + '</tbody>' +
+        '<tfoot><tr class="total"><td colspan="3" class="r">Subtotal (MXN)</td><td class="r">' + fmt(T.coMXN) + '</td></tr></tfoot></table></div>' +
+      '</section>' +
+
+      '<section class="blk"><h2>C. Tarjeta de la Empresa — Cargos en Dólares (USD)</h2>' +
+        '<div class="tbl-wrap"><table class="t"><colgroup><col style="width:12%"><col><col style="width:16%"><col style="width:16%"></colgroup>' +
+        '<thead><tr><th>Fecha</th><th>Concepto</th><th>Rubro</th><th class="r">Importe (USD)</th></tr></thead>' +
+        '<tbody>' + simpleRows(T.cUSD, 4, 'Sin cargos') + '</tbody>' +
+        '<tfoot><tr class="total"><td colspan="3" class="r">Subtotal (USD)</td><td class="r">' + fmt(T.coUSD) + '</td></tr></tfoot></table></div>' +
+      '</section>' +
+
+      '<div class="inv-foot">' + emitido + '</div>';
+
+    $('#invoice').innerHTML = html;
+  }
+
+  function render() {
+    renderList();
+    renderInvoice();
+  }
+
+  /* ---------- Impresión ---------- */
+  var prevTitle = document.title;
+  function printTitle() {
+    var parts = ['Reporte de Gastos'];
+    parts.push(AIRCRAFT);
+    if (state.trip.asignado) parts.push(state.trip.asignado);
+    document.title = parts.join(' - ').replace(/[\\\/:*?"<>|]/g, '');
+  }
+  window.addEventListener('beforeprint', function () { prevTitle = document.title === prevTitle ? prevTitle : document.title; printTitle(); renderInvoice(); });
+  window.addEventListener('afterprint', function () { document.title = 'Reporte de Gastos'; });
+  function doPrint() { renderInvoice(); printTitle(); window.print(); }
+
+  /* ---------- Nuevo reporte ---------- */
+  function resetAll() {
+    var msg = '¿Iniciar un nuevo reporte?\n\nSe borrarán los datos del viaje y todos los gastos capturados. Los datos bancarios guardados se conservarán.';
+    if (!window.confirm(msg)) return;
+    state.trip = { asignado: '', viaje: '', horas: '', enlace: '' };
+    state.expenses = [];
+    state.nextId = 1;
+    $$('[data-trip]').forEach(function (i) { i.value = ''; });
+    $$('input[name="asignado"]').forEach(function (r) { r.checked = false; });
+    resetExpenseForm(false);
+    render();
+    setView('editor');
+    toast('Nuevo reporte listo');
+  }
+
+  /* ---------- Eventos ---------- */
+  $$('[data-trip]').forEach(function (i) {
+    i.addEventListener('input', function () { state.trip[i.getAttribute('data-trip')] = i.value; renderInvoice(); });
+  });
+  $$('input[name="asignado"]').forEach(function (r) {
+    r.addEventListener('change', function () { state.trip.asignado = r.value; renderInvoice(); });
+  });
+  $$('[data-bank]').forEach(function (i) {
+    i.value = bank[i.getAttribute('data-bank')] || '';
+    i.addEventListener('input', function () { bank[i.getAttribute('data-bank')] = i.value; saveBank(); renderInvoice(); });
+  });
+  $$('input[name="metodo"],input[name="moneda"]').forEach(function (r) { r.addEventListener('change', updateUsdHint); });
+  $('#expForm').addEventListener('submit', submitExpense);
+  $('#btnCancel').addEventListener('click', function () { resetExpenseForm(true); render(); });
+  $('#list').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-edit')) editExpense(Number(b.getAttribute('data-edit')));
+    else if (b.hasAttribute('data-del')) deleteExpense(Number(b.getAttribute('data-del')));
+  });
+  $('#tabEditor').addEventListener('click', function () { setView('editor'); });
+  $('#tabInvoice').addEventListener('click', function () { renderInvoice(); setView('invoice'); });
+  $('#btnToInvoice').addEventListener('click', function () { renderInvoice(); setView('invoice'); });
+  $('#btnBack').addEventListener('click', function () { setView('editor'); });
+  $('#btnPrint').addEventListener('click', doPrint);
+  $('#btnPrint2').addEventListener('click', doPrint);
+  $('#btnPrintTop').addEventListener('click', doPrint);
+  $('#btnReset').addEventListener('click', resetAll);
+  window.addEventListener('beforeunload', function (ev) {
+    if (state.expenses.length) { ev.preventDefault(); ev.returnValue = ''; }
+  });
+
+  /* ---------- Inicio (en blanco) ---------- */
+  $('#e_fecha').value = todayISO();
+  updateUsdHint();
+  render();
+})();
+</script>
+</body>
+</html>
